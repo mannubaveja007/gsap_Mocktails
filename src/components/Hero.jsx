@@ -1,9 +1,15 @@
 import { useGSAP } from '@gsap/react'
-import { SplitText } from 'gsap/all'
+import { SplitText, ScrollTrigger } from 'gsap/all'
 import gsap from 'gsap'
-import React from 'react'
+import React, { useRef } from 'react'
+import { useMediaQuery } from 'react-responsive'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const Hero = () => {
+    const videoRef = useRef();
+
+    const isMobile = useMediaQuery({maxWidth : 767})
     useGSAP(() => {
         const heroSplit = new SplitText('.title', {type: 'chars,words'});
         const ParagraphSplit = new SplitText('.subtitle', {type: 'lines'});
@@ -36,10 +42,49 @@ const Hero = () => {
                 scrub : true,
             }
         })
-        .to('right-leaf' , {y : 200 } , 0)
+        .to('.right-leaf' , {y : 200 } , 0)
         .to('.left-leaf' , {y : -200} , 0)
 
-    }, [])
+        const startValue= isMobile ?  'top 60%' : 'center 60%';
+        const endValue = isMobile ? '120% top' : 'bottom top';
+
+        // Video scroll animation timeline
+        const videoTimeline = gsap.timeline({
+            scrollTrigger: {
+                trigger: '#hero',
+                start: startValue,
+                end: endValue,
+                scrub: 1,
+                pim : true,
+                onUpdate: (self) => {
+                    if (videoRef.current) {
+                        // Sync video playback with scroll position
+                        const duration = videoRef.current.duration;
+                        if (duration) {
+                            videoRef.current.currentTime = duration * self.progress;
+                        }
+                    }
+                }
+            }
+        });
+
+        // Animate video container scale and opacity
+        videoTimeline
+            .fromTo('.video',
+                {
+                    scale: 1.2,
+                    opacity: 0,
+                    borderRadius: '0%'
+                },
+                {
+                    scale: 1,
+                    opacity: 1,
+                    borderRadius: '2%',
+                    ease: 'power2.out'
+                }
+            );
+
+    }, [isMobile])
 
     return (
         <>
@@ -64,6 +109,10 @@ const Hero = () => {
                     </div>
                 </div>
             </section>
+            <div className='video absolute inset-0'>
+                    <video src="/videos/input.mp4" muted playsInline preload='auto' ref={videoRef}></video>
+
+            </div>
         </>
     )
 }
